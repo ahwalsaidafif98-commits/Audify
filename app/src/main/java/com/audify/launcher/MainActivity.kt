@@ -135,6 +135,12 @@ fun HomeTab() {
     val c = LocalContext.current
     var overlayOn by remember { mutableStateOf(OverlayService.instance != null) }
     val packs = remember { Actions.bundledPacks(c) }
+    var pending by remember { mutableStateOf<PackKind?>(null) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val k = pending
+        if (uri != null && k != null && !Actions.importAndInstall(c, uri, k))
+            Toast.makeText(c, "Gagal. Pastikan Minecraft terpasang dan file valid.", Toast.LENGTH_LONG).show()
+    }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             GlassCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -147,6 +153,21 @@ fun HomeTab() {
                         if (overlayOn) { c.stopService(Intent(c, OverlayService::class.java)); overlayOn = false }
                         else { c.startForegroundService(Intent(c, OverlayService::class.java)); overlayOn = true }
                     }) { Text(if (overlayOn) "Matikan tombol" else "Nyalakan tombol") }
+                }
+            } }
+        }
+        item {
+            GlassCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Pasang ke Minecraft", fontSize = 16.sp)
+                Text("Pilih file dari HP (.mcpack, .mcaddon, .mcworld, atau .zip). Minecraft akan membuka dan mengimpornya.", fontSize = 13.sp, color = Color.LightGray)
+                PackKind.values().toList().chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { k ->
+                            Button(onClick = { pending = k; pick.launch(arrayOf("*/*")) }, Modifier.weight(1f)) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) { Text(k.label, fontWeight = FontWeight.Bold); Text(k.hint, fontSize = 11.sp) }
+                            }
+                        }
+                    }
                 }
             } }
         }

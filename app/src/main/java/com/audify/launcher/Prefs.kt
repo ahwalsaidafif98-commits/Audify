@@ -28,4 +28,9 @@ object Prefs {
         sp(c).all.entries.firstOrNull { it.key.startsWith("kb_") && it.value == code }?.key?.removePrefix("kb_")
 
     fun keyLabel(code: Int) = if (code < 0) "Belum diatur" else KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_")
+
+    fun quick(c: Context): Set<String> = sp(c).getStringSet("quick", emptySet()) ?: emptySet()
+    fun setQuick(c: Context, s: Set<String>) = sp(c).edit().putStringSet("quick", s).apply()
+    fun getInt(c: Context, k: String, d: Int) = sp(c).getInt(k, d)
+    fun putInt(c: Context, k: String, v: Int) = sp(c).edit().putInt(k, v).apply()
 }
