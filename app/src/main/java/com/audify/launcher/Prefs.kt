@@ -33,4 +33,6 @@ object Prefs {
     fun setQuick(c: Context, s: Set<String>) = sp(c).edit().putStringSet("quick", s).apply()
     fun getInt(c: Context, k: String, d: Int) = sp(c).getInt(k, d)
     fun putInt(c: Context, k: String, v: Int) = sp(c).edit().putInt(k, v).apply()
+    fun getStr(c: Context, k: String): String? = sp(c).getString(k, null)
+    fun putStr(c: Context, k: String, v: String?) = sp(c).edit().apply { if (v == null) remove(k) else putString(k, v) }.apply()
 }

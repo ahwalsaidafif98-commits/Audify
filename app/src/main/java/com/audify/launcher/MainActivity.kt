@@ -138,8 +138,16 @@ fun HomeTab() {
     var pending by remember { mutableStateOf<PackKind?>(null) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val k = pending
-        if (uri != null && k != null && !Actions.importAndInstall(c, uri, k))
-            Toast.makeText(c, "Gagal. Pastikan Minecraft terpasang dan file valid.", Toast.LENGTH_LONG).show()
+        if (uri != null && k != null) { Toast.makeText(c, "Memproses…", Toast.LENGTH_SHORT).show(); Actions.importAndInstall(c, uri, k) }
+    }
+    var treeSet by remember { mutableStateOf(AutoInstall.rootUri(c) != null) }
+    val pickTree = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            c.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            val ok = AutoInstall.setRoot(c, uri)
+            treeSet = AutoInstall.rootUri(c) != null
+            Toast.makeText(c, ok, Toast.LENGTH_LONG).show()
+        }
     }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -160,6 +168,13 @@ fun HomeTab() {
             GlassCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Pasang ke Minecraft", fontSize = 16.sp)
                 Text("Pilih file dari HP (.mcpack, .mcaddon, .mcworld, atau .zip). Minecraft akan membuka dan mengimpornya.", fontSize = 13.sp, color = Color.LightGray)
+                Text(if (treeSet) "Pemasangan otomatis: AKTIF (tanpa konfirmasi)" else "Pemasangan otomatis: belum aktif. Pilih folder com.mojang milik Minecraft sekali saja.", fontSize = 12.sp, color = Teal)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = {
+                        pickTree.launch(Uri.parse("content://com.android.externalstorage.documents/document/primary%3AAndroid%2Fdata%2Fcom.mojang.minecraftpe%2Ffiles%2Fgames%2Fcom.mojang"))
+                    }) { Text(if (treeSet) "Ganti folder" else "Atur otomatis", fontSize = 12.sp) }
+                    if (treeSet) TextButton(onClick = { AutoInstall.clear(c); treeSet = false }) { Text("Matikan", fontSize = 12.sp) }
+                }
                 PackKind.values().toList().chunked(2).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { k ->
@@ -171,12 +186,12 @@ fun HomeTab() {
                 }
             } }
         }
-        item { Text("Pack bawaan", fontSize = 18.sp, modifier = Modifier.padding(top = 4.dp)) }
+        item { Text("Pack bawaan (pasang RP dan BP-nya)", fontSize = 18.sp, modifier = Modifier.padding(top = 4.dp)) }
         if (packs.isEmpty()) item { Text("Belum ada pack. Taruh file .mcpack / .mcaddon / .mcworld di app/src/main/assets/packs/ lalu build ulang.", color = Color.LightGray, fontSize = 13.sp) }
         items(packs) { p ->
             GlassCard(Modifier.fillMaxWidth()) { Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(p.substringBeforeLast('.'), Modifier.weight(1f))
-                Button(onClick = { if (!Actions.installPack(c, p)) Toast.makeText(c, "Gagal. Pastikan Minecraft terpasang.", Toast.LENGTH_LONG).show() }) { Text("Pasang") }
+                Button(onClick = { Toast.makeText(c, "Memproses…", Toast.LENGTH_SHORT).show(); Actions.installBundled(c, p) }) { Text("Pasang") }
             } }
         }
     }

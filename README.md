@@ -15,3 +15,6 @@
 `Audify-Soundify.mcpack` = Resource Pack Bedrock hasil port sound dari mod Soundify (Fabric 1.21.8): 94 sound event vanilla (langkah, blok, hurt, chest, anvil, portal, dll) dan 298 file .ogg.
 Tidak ikut: sound custom Soundify (suara ayun pedang, buka inventory, killstreak, dll) karena itu logika mod Java, butuh Behavior Pack + Script API.
 Mod VCraft tidak punya sound (hanya HUD/GUI Java), jadi tidak di-port.
+
+## Sound custom Soundify
+Pasang dua pack bawaan: `Audify-Soundify` (RP, 260 event custom + 94 vanilla) dan `Audify-Soundify-BP` (BP script yang memicu sound: pukulan pedang/kapak/tool, crit, kill, killstreak, buka crafting table/furnace/anvil dll). Aktifkan keduanya di dunia kamu.
