@@ -9,7 +9,7 @@
     </queries>
     <application
         android:label="Audify"
-        android:icon="@drawable/ic_launcher"
+        android:icon="@mipmap/ic_launcher"
         android:theme="@style/Theme.Audify">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>

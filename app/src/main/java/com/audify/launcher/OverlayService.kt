@@ -29,7 +29,7 @@ class OverlayService : Service() {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel("audify", "Audify", NotificationManager.IMPORTANCE_LOW))
         val n = Notification.Builder(this, "audify").setContentTitle("Audify aktif")
-            .setContentText("Tombol sound melayang sedang berjalan").setSmallIcon(R.drawable.ic_launcher).build()
+            .setContentText("Tombol sound melayang sedang berjalan").setSmallIcon(R.drawable.ic_stat).build()
         startForeground(1, n)
         if (Actions.canOverlay(this)) addBubble() else stopSelf()
     }
