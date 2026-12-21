@@ -1,6 +1,5 @@
 package com.audify.launcher
 
-import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -11,48 +10,123 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 
-private val Teal = Color(0xFF14B8A6)
-private val Ink = Color(0xFF0F1115)
-private val Card = Color(0xFF1A1F27)
+private val Teal = Color(0xFFBFDBFF)   // aksen biru muda
+private val Navy = Color(0xFF0B1F6B)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = Teal, onPrimary = Ink, background = Ink, surface = Card, onSurface = Color.White, onBackground = Color.White)) {
-                Surface(Modifier.fillMaxSize(), color = Ink) { AudifyApp() }
+            MaterialTheme(colorScheme = darkColorScheme(
+                primary = Color(0xFF9CCBFF), onPrimary = Navy,
+                background = Color(0xFF1B1580), surface = Color(0xFF1B1580), onSurface = Color.White, onBackground = Color.White,
+                surfaceVariant = Color(0xFF2A2FA8), secondaryContainer = Color(0x44FFFFFF))) {
+                Surface(Modifier.fillMaxSize(), color = Color(0xFF1B1580)) { AudifyApp() }
             }
         }
     }
 }
 
 @Composable
-fun AudifyApp() {
-    var tab by remember { mutableStateOf(0) }
-    val tabs = listOf("Main", "Sound", "Keybind")
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        Text("Audify", fontSize = 28.sp, color = Teal, modifier = Modifier.padding(20.dp, 16.dp, 20.dp, 4.dp))
-        TabRow(selectedTabIndex = tab, containerColor = Ink) {
-            tabs.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t) }) }
+fun GlassCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Card(modifier, shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0x30FFFFFF), contentColor = Color.White),
+        border = BorderStroke(1.dp, Color(0x66FFFFFF)), content = content)
+}
+
+@Composable
+fun SpaceBackground() {
+    val t = rememberInfiniteTransition(label = "bg")
+    val rot by t.animateFloat(0f, 360f, infiniteRepeatable(tween(150000, easing = LinearEasing)), label = "rot")
+    val tw by t.animateFloat(0f, 1f, infiniteRepeatable(tween(3000, easing = LinearEasing)), label = "tw")
+    val stars = remember { val r = java.util.Random(7); List(90) { Triple(r.nextFloat(), r.nextFloat(), r.nextFloat()) } }
+    Canvas(Modifier.fillMaxSize()) {
+        drawRect(Color(0xFF2E22C4))
+        val c = center; val rad = size.maxDimension
+        rotate(rot, c) {
+            val n = 14
+            for (i in 0 until n) drawArc(
+                color = if (i % 2 == 0) Color(0xFF4A82FF) else Color(0xFF2E22C4),
+                startAngle = i * 360f / n, sweepAngle = 360f / n, useCenter = true,
+                topLeft = Offset(c.x - rad, c.y - rad), size = Size(rad * 2, rad * 2))
         }
-        when (tab) { 0 -> HomeTab(); 1 -> SoundTab(); else -> KeybindTab() }
+        drawRect(Brush.radialGradient(listOf(Color(0x778FB0FF), Color.Transparent), c, size.maxDimension * 0.6f))
+        stars.forEach { (x, y, k) ->
+            val a = 0.35f + 0.65f * kotlin.math.abs(kotlin.math.sin(((tw + k) % 1f) * Math.PI.toFloat()))
+            drawCircle(Color.White.copy(alpha = a), radius = 1.5f + k * 3f, center = Offset(x * size.width, y * size.height))
+        }
+    }
+}
+
+@Composable
+fun NavPill(label: String, selected: Boolean, onClick: () -> Unit) {
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(50))
+        .background(if (selected) Color(0xCCFFFFFF) else Color(0x33FFFFFF)).clickable(onClick = onClick)
+        .padding(vertical = 11.dp), contentAlignment = Alignment.Center) {
+        Text(label, color = if (selected) Navy else Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+    }
+}
+
+@Composable
+fun AudifyApp() {
+    val c = LocalContext.current
+    var tab by remember { mutableStateOf(0) }
+    Box(Modifier.fillMaxSize()) {
+        SpaceBackground()
+        Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.width(250.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Audify", style = TextStyle(fontSize = 46.sp, fontWeight = FontWeight.Black, color = Color.White,
+                    shadow = Shadow(Color(0xFF1B1580), Offset(0f, 6f), 14f)))
+                Text("Launcher Minecraft Bedrock", color = Color(0xFFDCE8FF), fontSize = 13.sp)
+                Spacer(Modifier.height(6.dp))
+                Button(onClick = {
+                    if (OverlayService.instance == null && Actions.canOverlay(c)) c.startForegroundService(Intent(c, OverlayService::class.java))
+                    Actions.launchMinecraft(c)
+                }, Modifier.fillMaxWidth().height(60.dp), shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Navy)) {
+                    Text("▶  MAIN", fontSize = 20.sp, fontWeight = FontWeight.Black)
+                }
+                Spacer(Modifier.height(4.dp))
+                listOf("Beranda", "Sound", "Keybind").forEachIndexed { i, l -> NavPill(l, tab == i) { tab = i } }
+            }
+            Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(28.dp))
+                .background(Color(0x26FFFFFF))) {
+                when (tab) { 0 -> HomeTab(); 1 -> SoundTab(); else -> KeybindTab() }
+            }
+        }
     }
 }
 
@@ -63,13 +137,7 @@ fun HomeTab() {
     val packs = remember { Actions.bundledPacks(c) }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Button(onClick = {
-                if (overlayOn.not() && Actions.canOverlay(c)) { c.startForegroundService(Intent(c, OverlayService::class.java)); overlayOn = true }
-                Actions.launchMinecraft(c)
-            }, Modifier.fillMaxWidth().height(64.dp)) { Text("MAIN MINECRAFT BEDROCK", fontSize = 18.sp) }
-        }
-        item {
-            Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            GlassCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Tombol sound melayang", fontSize = 16.sp)
                 Text("Tombol ♪ muncul di atas Minecraft. Ketuk untuk membuka pengaturan sound.", fontSize = 13.sp, color = Color.LightGray)
                 if (!Actions.canOverlay(c)) {
@@ -85,7 +153,7 @@ fun HomeTab() {
         item { Text("Pack bawaan", fontSize = 18.sp, modifier = Modifier.padding(top = 4.dp)) }
         if (packs.isEmpty()) item { Text("Belum ada pack. Taruh file .mcpack / .mcaddon / .mcworld di app/src/main/assets/packs/ lalu build ulang.", color = Color.LightGray, fontSize = 13.sp) }
         items(packs) { p ->
-            Card(Modifier.fillMaxWidth()) { Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            GlassCard(Modifier.fillMaxWidth()) { Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(p.substringBeforeLast('.'), Modifier.weight(1f))
                 Button(onClick = { if (!Actions.installPack(c, p)) Toast.makeText(c, "Gagal. Pastikan Minecraft terpasang.", Toast.LENGTH_LONG).show() }) { Text("Pasang") }
             } }
@@ -111,7 +179,7 @@ fun SoundTab() {
     }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) {
+            GlassCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) {
                 Text("Volume utama  ${(master * 100).toInt()}%")
                 Slider(master, { master = it; Prefs.setMaster(c, it) })
             } }
@@ -119,7 +187,7 @@ fun SoundTab() {
         item { Button(onClick = { pick.launch(arrayOf("audio/*")) }, Modifier.fillMaxWidth()) { Text("Impor sound sendiri") } }
         items(sounds, key = { it.id }) { s ->
             var v by remember(s.id) { mutableStateOf(Prefs.volume(c, s.id)) }
-            Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) {
+            GlassCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(s.name + if (s.custom) "  (milikmu)" else "", Modifier.weight(1f))
                     Text("${(v * 100).toInt()}%", color = Color.LightGray)
@@ -142,13 +210,13 @@ fun KeybindTab() {
     val actions = remember(rev) { Actions.list(c) }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            GlassCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Keybind butuh keyboard/gamepad. Aktifkan layanan \"Audify Keybind\" di Aksesibilitas agar tombol terbaca saat bermain. Pemain HP tanpa keyboard cukup pakai tombol ♪ melayang.", fontSize = 13.sp, color = Color.LightGray)
                 OutlinedButton(onClick = { c.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Text("Buka pengaturan Aksesibilitas") }
             } }
         }
         items(actions, key = { it.first }) { (id, label) ->
-            Card(Modifier.fillMaxWidth()) { Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            GlassCard(Modifier.fillMaxWidth()) { Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text(label); Text(Prefs.keyLabel(Prefs.key(c, id)), fontSize = 13.sp, color = Teal) }
                 OutlinedButton(onClick = { editing = id to label }) { Text("Atur") }
                 if (Prefs.key(c, id) >= 0) TextButton(onClick = { Prefs.setKey(c, id, -1); rev++ }) { Text("Reset") }
